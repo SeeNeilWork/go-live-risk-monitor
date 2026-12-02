@@ -1,5 +1,7 @@
 # Go-live risk monitor
 
+[![Tests](https://github.com/SeeNeilWork/go-live-risk-monitor/actions/workflows/test.yml/badge.svg)](https://github.com/SeeNeilWork/go-live-risk-monitor/actions/workflows/test.yml)
+
 A daily check for a healthcare software go-live. It reads a readiness snapshot, runs a short list of rules, and stays quiet when nothing new is wrong. When something crosses a line, it sends one alert with the reason and a next step. Before the go/no-go meeting it says go, go with conditions, or hold the date.
 
 The sample program is fictional. Sableford Medical Group is three primary care sites moving practice management and the EHR to Fieldnote. Every clinic, payer, product, and person in this repo is made up. There is no patient information.
