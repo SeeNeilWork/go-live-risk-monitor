@@ -1,0 +1,194 @@
+# Fictional readiness snapshot. Sableford Medical Group, Fieldnote, the payers,
+# and the people named here are made up. There is no patient information.
+program:
+  name: Sableford Medical Group
+  product: Fieldnote
+  summary: Three primary care sites moving practice management and the EHR to Fieldnote.
+  go_live: '2026-06-15'
+  as_of: '2026-06-01'
+  sites:
+  - Sableford Harbor
+  - Sableford Mill
+  - Sableford Ridge
+policy:
+  training_completion_pct: 90
+  training_window_days: 14
+  interface_blocking_within_days: 14
+  enrollment_lead_days: 21
+  enrollment_blocking_within_days: 14
+  defect_age_days: 7
+  escalation_after_days: 14
+  noncritical_watch_within_days: 7
+  score_penalty_blocking: 6
+  score_penalty_high: 3
+  score_penalty_watch: 1
+  score_penalty_cap: 25
+  weights:
+    training: 20
+    interfaces: 25
+    conversion: 20
+    enrollment: 15
+    hardware: 10
+    cutover: 10
+workstreams:
+- id: training
+  name: End-user training
+  owner: Maya Chen
+  status: in_progress
+  due: '2026-06-08'
+  critical_path: true
+  completion_pct: 71
+  staff_required: 120
+  staff_complete: 85
+  dependencies: []
+  note: Completion barely moved in two weeks. Harbor still has a makeup list.
+- id: interfaces
+  name: Interfaces
+  owner: Jordan Hale
+  status: in_progress
+  due: '2026-06-14'
+  critical_path: true
+  completion_pct: 72
+  dependencies: []
+  note: 837P passed. 835 is still failing on the payer ID.
+  interfaces:
+  - id: adt-harbor
+    name: ADT — Sableford Harbor
+    kind: HL7 ADT
+    critical: true
+    status: passed
+    last_tested: '2026-05-10'
+  - id: adt-mill
+    name: ADT — Sableford Mill
+    kind: HL7 ADT
+    critical: true
+    status: passed
+    last_tested: '2026-05-10'
+  - id: adt-ridge
+    name: ADT — Sableford Ridge
+    kind: HL7 ADT
+    critical: true
+    status: passed
+    last_tested: '2026-05-10'
+  - id: siu
+    name: Scheduling
+    kind: HL7 SIU
+    critical: true
+    status: passed
+    last_tested: '2026-05-09'
+  - id: orm-lab
+    name: Lab orders
+    kind: HL7 ORM
+    critical: true
+    status: passed
+    last_tested: '2026-05-11'
+  - id: dft
+    name: Charges
+    kind: HL7 DFT
+    critical: true
+    status: passed
+    last_tested: '2026-05-11'
+  - id: claims-837
+    name: Professional claims
+    kind: X12 837P
+    critical: true
+    status: passed
+    last_tested: '2026-05-20'
+    notes: End-to-end test file accepted.
+  - id: era-835
+    name: Remittance
+    kind: X12 835
+    critical: true
+    status: failed
+    last_tested: '2026-05-12'
+    notes: Payer ID on the file did not match the enrollment.
+  - id: elig-270
+    name: Eligibility
+    kind: X12 270
+    critical: false
+    status: failed
+    last_tested: '2026-05-11'
+    notes: The response did not match the member id format. Front desk can use the
+      payer portal meanwhile.
+  - id: sms-remind
+    name: Appointment reminders
+    kind: SMS
+    critical: false
+    status: untested
+- id: conversion
+  name: Data conversion
+  owner: Priya Shah
+  status: in_progress
+  due: '2026-05-28'
+  critical_path: true
+  completion_pct: 88
+  dependencies: []
+  note: Sign-off slipped. Balances match except one payer's adjustment codes.
+- id: enrollment
+  name: Payer enrollment
+  owner: Luis Ortega
+  status: in_progress
+  due: '2026-06-14'
+  critical_path: true
+  completion_pct: 60
+  dependencies: []
+  note: Cedar Mutual is approved. Northwind and Riverbend are not.
+  enrollments:
+  - id: northwind
+    payer: Northwind Health Plan
+    top_payer: true
+    volume_pct: 34
+    status: submitted
+  - id: cedar
+    payer: Cedar Mutual
+    top_payer: true
+    volume_pct: 22
+    status: approved
+  - id: riverbend
+    payer: Riverbend Community Plan
+    top_payer: true
+    volume_pct: 18
+    status: submitted
+  - id: lakeshore
+    payer: Lakeshore Advantage
+    top_payer: false
+    volume_pct: 8
+    status: submitted
+- id: hardware
+  name: Hardware and devices
+  owner: Sam Okonkwo
+  status: complete
+  due: '2026-06-01'
+  critical_path: true
+  completion_pct: 100
+  dependencies: []
+  note: Devices are imaged and checked in at all three sites.
+- id: cutover
+  name: Cutover
+  owner: Elena Vasquez
+  status: in_progress
+  due: '2026-06-13'
+  critical_path: true
+  completion_pct: 55
+  dependencies:
+  - training
+  - interfaces
+  - conversion
+  - enrollment
+  - hardware
+  note: Dress rehearsal is scheduled for 8 Jun. It is waiting on conversion sign-off.
+defects:
+- id: DEF-014
+  title: 835 test file posts a service line twice when a CAS segment repeats
+  severity: high
+  status: open
+  workstream: interfaces
+  opened: '2026-05-14'
+  owner: Jordan Hale
+- id: DEF-009
+  title: Paper statement cuts the charge description off after 40 characters
+  severity: low
+  status: open
+  workstream: conversion
+  opened: '2026-04-02'
+  owner: Casey Nguyen

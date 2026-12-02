@@ -1,0 +1,25 @@
+key,value
+name,Sableford Medical Group
+product,Fieldnote
+summary,Three primary care sites moving practice management and the EHR to Fieldnote.
+go_live,2026-06-15
+as_of,2026-05-16
+sites,Sableford Harbor|Sableford Mill|Sableford Ridge
+training_completion_pct,90
+training_window_days,14
+interface_blocking_within_days,14
+enrollment_lead_days,21
+enrollment_blocking_within_days,14
+defect_age_days,7
+escalation_after_days,14
+noncritical_watch_within_days,7
+score_penalty_blocking,6
+score_penalty_high,3
+score_penalty_watch,1
+score_penalty_cap,25
+weight_conversion,20
+weight_cutover,10
+weight_enrollment,15
+weight_hardware,10
+weight_interfaces,25
+weight_training,20

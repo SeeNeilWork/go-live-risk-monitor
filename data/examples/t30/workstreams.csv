@@ -1,0 +1,7 @@
+id,name,owner,status,due,critical_path,completion_pct,dependencies,staff_required,staff_complete,note
+training,End-user training,Maya Chen,in_progress,2026-06-08,true,70,,120,84,Makeup sessions are on the calendar for Harbor and Mill.
+interfaces,Interfaces,Jordan Hale,in_progress,2026-06-14,true,58,,,,Claims and eligibility are the open tests. ADT and scheduling have passed.
+conversion,Data conversion,Priya Shah,in_progress,2026-05-28,true,80,,,,Chart extract is loaded in test. Sign-off is the remaining step.
+enrollment,Payer enrollment,Luis Ortega,in_progress,2026-06-14,true,50,,,,Top three payers are about 74% of billed volume. The rest is self-pay and small contracts.
+hardware,Hardware and devices,Sam Okonkwo,in_progress,2026-06-01,true,70,,,,Scanners are ordered. Imaging starts 25 May.
+cutover,Cutover,Elena Vasquez,in_progress,2026-06-13,true,40,training|interfaces|conversion|enrollment|hardware,,,Command center roster is drafted.

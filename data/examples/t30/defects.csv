@@ -1,0 +1,3 @@
+id,title,severity,status,workstream_id,opened,owner
+DEF-014,835 test file posts a service line twice when a CAS segment repeats,high,open,interfaces,2026-05-14,Jordan Hale
+DEF-009,Paper statement cuts the charge description off after 40 characters,low,open,conversion,2026-04-02,Casey Nguyen

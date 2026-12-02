@@ -1,0 +1,11 @@
+id,workstream_id,name,kind,critical,status,last_tested,notes
+adt-harbor,interfaces,ADT — Sableford Harbor,HL7 ADT,true,passed,2026-05-10,
+adt-mill,interfaces,ADT — Sableford Mill,HL7 ADT,true,passed,2026-05-10,
+adt-ridge,interfaces,ADT — Sableford Ridge,HL7 ADT,true,passed,2026-05-10,
+siu,interfaces,Scheduling,HL7 SIU,true,passed,2026-05-09,
+orm-lab,interfaces,Lab orders,HL7 ORM,true,passed,2026-05-11,
+dft,interfaces,Charges,HL7 DFT,true,passed,2026-05-11,
+claims-837,interfaces,Professional claims,X12 837P,true,untested,,
+era-835,interfaces,Remittance,X12 835,true,failed,2026-05-12,Payer ID on the file did not match the enrollment.
+elig-270,interfaces,Eligibility,X12 270,false,failed,2026-05-11,The response did not match the member id format. Front desk can use the payer portal meanwhile.
+sms-remind,interfaces,Appointment reminders,SMS,false,untested,,
