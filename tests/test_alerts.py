@@ -93,10 +93,10 @@ def test_repeat_alerts_are_suppressed_until_the_issue_is_old_enough_to_escalate(
     assert third.sent == []
 
 
-def test_a_watch_is_recorded_and_does_not_page_until_it_rises():
+def test_a_watch_is_recorded_and_does_not_page_until_it_rises(tmp_path):
     ledger = Ledger()
-    log = Path("/tmp/golive-watch.jsonl")
-    log.write_text("")
+    log = tmp_path / "golive-watch.jsonl"
+    log.write_text("", encoding="utf-8")
     watched = with_interface(
         make_snapshot(as_of=on(20)),
         make_interface(status=InterfaceStatus.UNTESTED, critical=True),
@@ -131,10 +131,10 @@ def test_a_watch_is_recorded_and_does_not_page_until_it_rises():
     assert sent.sent[0].kind == "new"
 
 
-def test_severity_increase_is_an_upgrade_and_names_both_levels():
+def test_severity_increase_is_an_upgrade_and_names_both_levels(tmp_path):
     ledger = Ledger()
-    log = Path("/tmp/golive-upgrade.jsonl")
-    log.write_text("")
+    log = tmp_path / "golive-upgrade.jsonl"
+    log.write_text("", encoding="utf-8")
     high = _high(on(20))
     sync_alerts(
         run_rules(high),
@@ -236,7 +236,7 @@ def test_jsonl_notifier_writes_a_line_and_rejects_a_bad_url(tmp_path):
     deliver = make_deliver([file_alert_url(log, echo=False)])
     finding = run_rules(_high(on(20)))[0]
     sent = sync_alerts([finding], ledger=Ledger(), as_of=on(20), escalation_after_days=14, context_line="file", deliver=deliver, resolve_missing=False)
-    rows = [json.loads(line) for line in log.read_text().splitlines()]
+    rows = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     assert rows[0]["title"] == sent.sent[0].title
     assert "Remittance" in rows[0]["body"]
     with pytest.raises(SnapshotError):
@@ -244,7 +244,7 @@ def test_jsonl_notifier_writes_a_line_and_rejects_a_bad_url(tmp_path):
 
 
 def test_a_normal_apprise_url_is_accepted_without_sending():
-    deliver = make_deliver(["mailto://user:secret@example.com"])
+    deliver = make_deliver(["mailto://user:pass@example.com"])
     assert callable(deliver)
 
 

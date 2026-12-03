@@ -51,7 +51,7 @@ def test_check_scenario_and_watchdog(tmp_path, capsys, monkeypatch):
     assert "Call: CONDITIONAL" in report
     assert "Alerts sent: 3" in report
     assert heartbeat.exists()
-    assert sum(1 for line in alerts.read_text().splitlines() if line.strip()) == 3
+    assert sum(1 for line in alerts.read_text(encoding="utf-8").splitlines() if line.strip()) == 3
 
     code = main(["watchdog", "--heartbeat", str(heartbeat), "--ledger", str(ledger), "--max-age-hours", "26"])
     assert code == 0
@@ -143,7 +143,7 @@ def test_alert_log_is_json(tmp_path, monkeypatch):
             f"jsonl://local?file={alerts}&print=no",
         ]
     )
-    rows = [json.loads(line) for line in alerts.read_text().splitlines()]
+    rows = [json.loads(line) for line in alerts.read_text(encoding="utf-8").splitlines()]
     titles = [row["title"] for row in rows]
     assert any(title.startswith("Risk —") for title in titles)
     assert all(row["body"] for row in rows)
