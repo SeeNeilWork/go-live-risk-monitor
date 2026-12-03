@@ -82,7 +82,7 @@ def training_completion(snapshot: Snapshot) -> list[Finding]:
 
 
 def interface_readiness(snapshot: Snapshot) -> list[Finding]:
-    """A failed or untested interface. Critical ones can hold the date near go-live."""
+    """A failed, untested, or still-in-testing interface. Critical ones can hold the date near go-live."""
     findings: list[Finding] = []
     days = snapshot.days_to_go_live
     policy = snapshot.policy
@@ -234,7 +234,9 @@ def _interface_severity(interface, days: int, policy) -> Severity | None:
             return Severity.WATCH
         return None
     if interface.status == InterfaceStatus.IN_PROGRESS and interface.critical and near_blocking:
-        return Severity.WATCH
+        # Still in testing is not a pass. Inside the blocking window it holds the
+        # date the same way an untested critical interface does.
+        return Severity.BLOCKING
     return None
 
 

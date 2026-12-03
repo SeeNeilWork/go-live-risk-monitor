@@ -11,7 +11,7 @@ The sample program is fictional. Sableford Medical Group is three primary care s
 The last month before go-live fills up with status meetings. Most of the update still says "on track." The items that actually move a date are fewer:
 
 - staff are not trained
-- a critical interface failed, or was never tested
+- a critical interface failed, was never tested, or is still in testing close to go-live
 - a critical-path item is waiting on work that is already late
 - a top payer has no enrollment approval
 - a high-severity defect has been open too long
@@ -69,10 +69,12 @@ Exit codes:
 | Rule | What it looks at | When it holds the date |
 | --- | --- | --- |
 | Training completion | The workstream with id `training` | Completion is under 90% inside the final 14 days |
-| Interface readiness | Each interface | A critical interface is failed or untested inside 14 days. A failed non-critical interface is high, not a hold. An untested non-critical interface is a watch inside 7 days. |
+| Interface readiness | Each interface | A critical interface that is failed, untested, or still in progress inside 14 days. Before that window, a failed critical interface is high, an untested one is a watch, and one still in progress is not listed. A failed non-critical interface is high, not a hold. An untested non-critical interface is a watch inside 7 days. A non-critical interface still in progress is not listed. |
 | Overdue dependency | A workstream that is not finished, whose dependency is past due and not finished | The waiting workstream is on the critical path |
 | Payer enrollment | Each payer row | A top payer is unapproved inside 14 days, or a top payer is denied. Between 21 and 14 days, a missing top-payer approval is high. |
 | High-severity defects | Open defects marked high | Open 7 days or longer. Younger than that, it is high, not a hold. Low and medium defects are listed and never alert. |
+
+For a critical interface, "in progress" is not a pass. Inside the blocking window (`interface_blocking_within_days`, 14 in the demo) it holds the date the same way an untested one does, so a critical interface still in testing at T-1 is a hold, not a go.
 
 The numbers live under `policy` in the snapshot. Another program can change them without changing code. A workstream marked `complete` is treated as done by the training rule even if the percent lags. Set the percent to 100 when you close the workstream, because the score uses the percent.
 

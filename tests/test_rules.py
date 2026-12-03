@@ -95,8 +95,15 @@ def test_interface_severity_depends_on_critical_and_how_close_go_live_is():
         (InterfaceStatus.UNTESTED, True, 14, Severity.BLOCKING),
         (InterfaceStatus.UNTESTED, False, 8, None),
         (InterfaceStatus.UNTESTED, False, 7, Severity.WATCH),
-        (InterfaceStatus.IN_PROGRESS, True, 14, Severity.WATCH),
+        # A critical interface still in testing holds the date inside the blocking
+        # window, the same as an untested one. Outside the window it is not listed.
         (InterfaceStatus.IN_PROGRESS, True, 15, None),
+        (InterfaceStatus.IN_PROGRESS, True, 14, Severity.BLOCKING),
+        (InterfaceStatus.IN_PROGRESS, True, 1, Severity.BLOCKING),
+        (InterfaceStatus.IN_PROGRESS, True, 0, Severity.BLOCKING),
+        # Non-critical in-progress interfaces never hold the date and are not listed.
+        (InterfaceStatus.IN_PROGRESS, False, 15, None),
+        (InterfaceStatus.IN_PROGRESS, False, 14, None),
         (InterfaceStatus.IN_PROGRESS, False, 1, None),
         (InterfaceStatus.PASSED, True, 1, None),
     ]
@@ -117,6 +124,24 @@ def test_interface_severity_depends_on_critical_and_how_close_go_live_is():
                 assert "leave the status as failed" in found[0].next_step
             if status == InterfaceStatus.UNTESTED and expected is not None:
                 assert "Untested is not a pass" in found[0].next_step
+            if status == InterfaceStatus.IN_PROGRESS:
+                assert "still in testing" in found[0].explanation
+                assert "In progress is not a pass" in found[0].next_step
+
+
+def test_critical_in_progress_interface_follows_the_policy_window():
+    from golive_watch.gate import evaluate_gate
+    from tests.factories import make_policy
+
+    policy = make_policy(interface_blocking_within_days=10)
+    item = make_interface(status=InterfaceStatus.IN_PROGRESS, critical=True)
+    outside = with_interface(make_snapshot(as_of=on(11), policy=policy), item)
+    inside = with_interface(make_snapshot(as_of=on(10), policy=policy), item)
+    assert fingerprints(outside) == []
+    assert fingerprints(inside) == [("interface_readiness:era-835", Severity.BLOCKING)]
+    # A blocking interface finding means the gate holds the date, even at T-1.
+    late = with_interface(make_snapshot(as_of=on(1)), item)
+    assert evaluate_gate(late, run_rules(late)).recommendation.value == "hold"
 
 
 def test_interface_without_a_known_kind_still_explains_the_gap():
