@@ -18,13 +18,20 @@ from golive_watch.alerts import (
     resolve_alert_urls,
     sync_alerts,
 )
+from golive_watch.errors import DeliveryError
 from golive_watch.run import load_and_check, run_watchdog
 
 logger = logging.getLogger("golive_watch")
 
 
 def notify_flow_failure(flow, flow_run, state) -> None:
-    """Tell someone the check crashed. A missed run with no exception is the watchdog's job."""
+    """Tell someone the check crashed or could not deliver its alerts.
+
+    A missed run with no exception is the watchdog's job. If the channel itself
+    is down, this alert may fail too, and that is logged. When every send in the
+    run failed, the check did not refresh the heartbeat, so the watchdog still
+    notices.
+    """
     try:
         params = getattr(flow_run, "parameters", None) or {}
         urls = resolve_alert_urls(params.get("alert_urls"))
@@ -81,6 +88,14 @@ def daily_readiness_check(
         payload["recommendation"],
         payload["alerts_sent"],
     )
+    failures = payload["delivery_failures"]
+    if failures:
+        # Fail the run so Prefect shows it, `serve` records it, and the failure hook fires.
+        raise DeliveryError(
+            f"{len(failures)} alert(s) could not be delivered: {', '.join(failures)}. "
+            f"Readiness {payload['readiness_score']}, call {payload['recommendation']}, "
+            f"alerts sent {payload['alerts_sent']}. They will be retried on the next run."
+        )
     return payload
 
 

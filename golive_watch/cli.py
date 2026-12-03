@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from golive_watch import __version__
-from golive_watch.errors import SnapshotError
+from golive_watch.errors import DeliveryError, SnapshotError
 from golive_watch.gate import evaluate_gate
 from golive_watch.loaders import load_snapshot
 from golive_watch.report import format_brief, format_report
@@ -144,19 +144,22 @@ def _scenario(args: argparse.Namespace) -> int:
 def _flow(args: argparse.Namespace) -> int:
     from golive_watch.flows import daily_readiness_check
 
-    payload = daily_readiness_check(
-        snapshot_path=args.snapshot,
-        ledger_path=args.ledger,
-        heartbeat_path=args.heartbeat,
-        alert_urls=args.alert_urls,
-        max_age_hours=args.max_age_hours,
-    )
+    try:
+        payload = daily_readiness_check(
+            snapshot_path=args.snapshot,
+            ledger_path=args.ledger,
+            heartbeat_path=args.heartbeat,
+            alert_urls=args.alert_urls,
+            max_age_hours=args.max_age_hours,
+        )
+    except DeliveryError as exc:
+        # The flow run is marked failed in Prefect. The message carries the summary.
+        print(str(exc), file=sys.stderr)
+        return 1
     print(
         f"Readiness {payload['readiness_score']} · {payload['recommendation']} · "
         f"alerts sent {payload['alerts_sent']}"
     )
-    if payload["delivery_failures"]:
-        return 1
     return _exit_for(str(payload["recommendation"]), args.strict)
 
 

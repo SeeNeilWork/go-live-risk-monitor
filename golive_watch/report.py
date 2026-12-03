@@ -57,6 +57,8 @@ def format_report(result: CheckResult) -> str:
         lines.append("Alerts sent: 0")
     if result.delivery_failures:
         lines.append(f"Delivery failures: {', '.join(result.delivery_failures)}")
+    if not result.heartbeat_written:
+        lines.append("Heartbeat not refreshed: every alert send failed.")
     return "\n".join(lines).rstrip() + "\n"
 
 

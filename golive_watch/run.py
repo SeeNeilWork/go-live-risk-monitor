@@ -36,6 +36,7 @@ class CheckResult:
     decision: GateDecision
     notices: tuple[Notice, ...]
     delivery_failures: tuple[str, ...]
+    heartbeat_written: bool = True
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -48,6 +49,7 @@ class CheckResult:
             "findings": len(self.findings),
             "alerts_sent": len(self.notices),
             "delivery_failures": list(self.delivery_failures),
+            "heartbeat_written": self.heartbeat_written,
         }
 
 
@@ -148,25 +150,30 @@ def run_check(
     )
     _collect(batch, notices, failures)
 
-    write_heartbeat(
-        heartbeat_path,
-        Heartbeat(
-            checked_at=clock,
-            flow=DAILY_FLOW,
-            snapshot_source=snapshot.source,
-            as_of=snapshot.program.as_of,
-            recommendation=decision.recommendation.value,
-            readiness_score=decision.readiness_score,
-        ),
-    )
-    cleared = resolve_if_open(
-        ledger,
-        fingerprint=MONITOR_FINGERPRINT,
-        as_of=clock.date(),
-        context_line="The daily check completed and wrote a new heartbeat.",
-        deliver=deliver,
-    )
-    _collect(cleared, notices, failures)
+    # If sends were attempted and none got through, the alert channel is down.
+    # Do not report the monitor as healthy; leave the old heartbeat so the
+    # watchdog notices. A run with nothing to send is unaffected.
+    all_sends_failed = bool(failures) and not notices
+    if not all_sends_failed:
+        write_heartbeat(
+            heartbeat_path,
+            Heartbeat(
+                checked_at=clock,
+                flow=DAILY_FLOW,
+                snapshot_source=snapshot.source,
+                as_of=snapshot.program.as_of,
+                recommendation=decision.recommendation.value,
+                readiness_score=decision.readiness_score,
+            ),
+        )
+        cleared = resolve_if_open(
+            ledger,
+            fingerprint=MONITOR_FINGERPRINT,
+            as_of=clock.date(),
+            context_line="The daily check completed and wrote a new heartbeat.",
+            deliver=deliver,
+        )
+        _collect(cleared, notices, failures)
     ledger.save(ledger_path)
     return CheckResult(
         snapshot=snapshot,
@@ -174,6 +181,7 @@ def run_check(
         decision=decision,
         notices=tuple(notices),
         delivery_failures=tuple(failures),
+        heartbeat_written=not all_sends_failed,
     )
 
 

@@ -61,8 +61,15 @@ pytest
 Exit codes:
 
 - `0` — the command ran
-- `2` — `report --strict` or `check --strict` saw a hold, or `watchdog` found the monitor down
-- `1` — bad input, or an alert that could not be delivered
+- `2` — `report --strict`, `check --strict`, or `flow --strict` saw a hold, or `watchdog` found the monitor down
+- `1` — bad input, or an alert that could not be delivered (`check`, `flow`, and `watchdog`)
+
+When an alert cannot be delivered:
+
+- `check` prints the report with the failed items and exits 1.
+- The Prefect flow (`flow`, and the daily run under `serve`) raises an error, so Prefect marks the run failed and the failure hook sends the monitor alert. If the channel is down, that send can fail too. The hook logs it. `flow` prints the error and exits 1.
+- If every send in the run failed, the heartbeat is not refreshed, so the watchdog reports the monitor as down once the old heartbeat ages past the limit. A run with nothing to send, or where some sends got through, writes the heartbeat as before.
+- Failed items stay unsent in the ledger and are retried on the next run.
 
 ## Rules
 
@@ -135,11 +142,11 @@ Sableford Medical Group · Fieldnote · check 1 Jun 2026 · 14 days before go-li
 
 ## If the monitor itself goes quiet
 
-Each successful check writes a heartbeat file. Two paths notice when that stops.
+Each successful check writes a heartbeat file. A check where every alert send failed does not count as successful. Two paths notice when the heartbeat stops.
 
 The next daily check looks at the previous heartbeat. Older than 26 hours, it sends one alert, then clears it when this run finishes. The gap is in the log. It does not page on a timer. A missing file on the first run is not an alert.
 
-`golive-watch watchdog` does the same check for the case where the daily job never started. A missing heartbeat is a failure there. The Prefect flow also has a failure hook, so an exception during the check sends the same monitor alert. The hook and the watchdog share a ledger entry, so a crash and a check on the same day do not both page. If the monitor is still down the next day, that alert escalates once.
+`golive-watch watchdog` does the same check for the case where the daily job never started. A missing heartbeat is a failure there. The Prefect flow also has a failure hook, so an exception during the check, including alerts that could not be delivered, sends the same monitor alert. The hook and the watchdog share a ledger entry, so a crash and a check on the same day do not both page. If the monitor is still down the next day, that alert escalates once.
 
 ## Dashboard
 
