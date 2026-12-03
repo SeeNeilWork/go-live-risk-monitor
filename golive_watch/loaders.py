@@ -38,9 +38,16 @@ POLICY_FIELDS = (
     "score_penalty_high",
     "score_penalty_watch",
     "score_penalty_cap",
+    "snapshot_max_age_days",
 )
 
+# Policy fields a snapshot may leave out. Older files stay valid and get the default.
+OPTIONAL_POLICY = {
+    "snapshot_max_age_days": Policy.snapshot_max_age_days,
+}
+
 INT_POLICY = {
+    "snapshot_max_age_days",
     "training_window_days",
     "interface_blocking_within_days",
     "enrollment_lead_days",
@@ -265,10 +272,15 @@ def _build_policy(raw: dict[str, Any]) -> Policy:
     values: dict[str, Any] = {}
     for name in POLICY_FIELDS:
         if name not in raw:
+            if name in OPTIONAL_POLICY:
+                values[name] = OPTIONAL_POLICY[name]
+                continue
             raise SnapshotError(f"policy.{name} is required.")
         number = _number(raw[name], f"policy.{name}")
         if number < 0:
             raise SnapshotError(f"policy.{name} cannot be negative.")
+        if name in OPTIONAL_POLICY and name in INT_POLICY and not number.is_integer():
+            raise SnapshotError(f"policy.{name} needs a whole number of days.")
         values[name] = int(number) if name in INT_POLICY else float(number)
     if not 0 <= values["training_completion_pct"] <= 100:
         raise SnapshotError("policy.training_completion_pct must be between 0 and 100.")

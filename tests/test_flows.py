@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -32,8 +33,11 @@ def test_failure_hook_sends_without_a_server(tmp_path):
     assert (tmp_path / "ledger.json").exists()
 
 
-def test_daily_flow_runs_locally(prefect_server, tmp_path):
+def test_daily_flow_runs_locally(prefect_server, tmp_path, monkeypatch):
     from golive_watch.alerts import file_alert_url
+
+    # Run as if it were the day after the T-30 checkpoint, so the snapshot is fresh.
+    monkeypatch.setattr("golive_watch.run._clock", lambda now: datetime(2026, 5, 17, 6, 0, tzinfo=UTC))
     from golive_watch.flows import daily_readiness_check
 
     payload = daily_readiness_check(

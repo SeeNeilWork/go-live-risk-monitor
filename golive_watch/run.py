@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from golive_watch.alerts import (
@@ -23,7 +23,7 @@ from golive_watch.gate import evaluate_gate
 from golive_watch.heartbeat import Heartbeat, assess_heartbeat, write_heartbeat
 from golive_watch.loaders import load_scenario, load_snapshot
 from golive_watch.models import Finding, GateDecision, Snapshot
-from golive_watch.rules import run_rules
+from golive_watch.rules import STALE_SNAPSHOT_FINGERPRINT, run_rules, snapshot_staleness
 
 DAILY_FLOW = "daily-readiness-check"
 DEFAULT_MAX_AGE_HOURS = 26
@@ -76,8 +76,14 @@ def run_check(
     now: datetime | None = None,
     max_age_hours: float = DEFAULT_MAX_AGE_HOURS,
     echo: bool = False,
+    today: date | None = None,
 ) -> CheckResult:
-    """Apply the rules, send only what is new, and write a heartbeat on success."""
+    """Apply the rules, send only what is new, and write a heartbeat on success.
+
+    `today` is the date the snapshot is compared against for staleness. It
+    defaults to the UTC date of `now`. The scenario replay passes each
+    checkpoint's own date, so a replay is never reported as stale.
+    """
     clock = _clock(now)
     urls = resolve_alert_urls(alert_urls, echo=echo)
     deliver = make_deliver(urls)
@@ -103,14 +109,40 @@ def run_check(
         )
         _collect(batch, notices, failures)
 
-    findings = run_rules(snapshot)
+    check_day = today if today is not None else clock.date()
+    stale_findings = snapshot_staleness(snapshot, check_day)
+    rule_findings = run_rules(snapshot)
+    findings = [*stale_findings, *rule_findings]
     decision = evaluate_gate(snapshot, findings)
+    line = context_line(snapshot, decision)
+    # The staleness finding is dated by today, not by the snapshot, so a file that
+    # stays stale still escalates. It is cleared here once the snapshot is fresh.
+    if stale_findings:
+        batch = sync_alerts(
+            stale_findings,
+            ledger=ledger,
+            as_of=check_day,
+            escalation_after_days=snapshot.policy.escalation_after_days,
+            context_line=line,
+            deliver=deliver,
+            resolve_missing=False,
+        )
+    else:
+        batch = resolve_if_open(
+            ledger,
+            fingerprint=STALE_SNAPSHOT_FINGERPRINT,
+            as_of=check_day,
+            context_line=line,
+            deliver=deliver,
+        )
+    _collect(batch, notices, failures)
+
     batch = sync_alerts(
-        findings,
+        rule_findings,
         ledger=ledger,
         as_of=snapshot.program.as_of,
         escalation_after_days=snapshot.policy.escalation_after_days,
-        context_line=context_line(snapshot, decision),
+        context_line=line,
         deliver=deliver,
         resolve_missing=True,
     )
@@ -220,6 +252,7 @@ def run_scenario(
                 alert_urls=urls,
                 now=clock,
                 echo=False,
+                today=snapshot.program.as_of,
             )
         )
     return results

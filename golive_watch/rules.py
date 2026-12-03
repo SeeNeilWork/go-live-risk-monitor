@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from golive_watch.models import (
     SEVERITY_RANK,
     DefectSeverity,
@@ -13,7 +15,7 @@ from golive_watch.models import (
     Snapshot,
     WorkstreamStatus,
 )
-from golive_watch.text import days_phrase, format_date, format_pct, human_status
+from golive_watch.text import count_phrase, days_phrase, format_date, format_pct, human_status
 
 _CONSEQUENCE = {
     "HL7 ADT": "admissions and discharges will not cross into the new system",
@@ -27,6 +29,11 @@ _CONSEQUENCE = {
 }
 
 
+STALE_SNAPSHOT_RULE_ID = "snapshot_stale"
+STALE_SNAPSHOT_ENTITY_ID = "snapshot"
+STALE_SNAPSHOT_FINGERPRINT = f"{STALE_SNAPSHOT_RULE_ID}:{STALE_SNAPSHOT_ENTITY_ID}"
+
+
 def run_rules(snapshot: Snapshot) -> list[Finding]:
     findings = [
         *training_completion(snapshot),
@@ -37,6 +44,38 @@ def run_rules(snapshot: Snapshot) -> list[Finding]:
     ]
     findings.sort(key=lambda item: (-SEVERITY_RANK[item.severity], item.rule_id, item.entity_id))
     return findings
+
+
+def snapshot_staleness(snapshot: Snapshot, today: date) -> list[Finding]:
+    """A snapshot nobody has updated. Every other rule trusts the snapshot's own date.
+
+    This is not part of run_rules because it compares the snapshot to the wall
+    clock. The daily check calls it with today's date.
+    """
+    as_of = snapshot.program.as_of
+    limit = snapshot.policy.snapshot_max_age_days
+    age = (today - as_of).days
+    if age <= limit:
+        return []
+    return [
+        Finding(
+            rule_id=STALE_SNAPSHOT_RULE_ID,
+            severity=Severity.BLOCKING,
+            workstream_id=STALE_SNAPSHOT_ENTITY_ID,
+            entity_id=STALE_SNAPSHOT_ENTITY_ID,
+            title="Snapshot is stale",
+            explanation=(
+                f"The snapshot is dated {format_date(as_of)}, {count_phrase(age, 'day')} before "
+                f"today ({format_date(today)}). The policy allows {count_phrase(limit, 'day')}. "
+                f"Every rule reads the snapshot's own date, so a file nobody updates keeps "
+                f"showing the same picture, and the daily check stays quiet even if things have changed."
+            ),
+            next_step=(
+                "Whoever keeps the snapshot should update it with current status and today's as_of date, "
+                "then run the check again. Until then, treat this go/no-go call as out of date."
+            ),
+        )
+    ]
 
 
 def training_completion(snapshot: Snapshot) -> list[Finding]:

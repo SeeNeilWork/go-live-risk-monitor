@@ -126,6 +126,9 @@ class Policy:
     score_penalty_high: int = 3
     score_penalty_watch: int = 1
     score_penalty_cap: int = 25
+    # Optional in snapshot files. A snapshot dated more than this many days
+    # before today is reported as stale.
+    snapshot_max_age_days: int = 3
     weights: dict[str, float] = field(default_factory=dict)
 
 

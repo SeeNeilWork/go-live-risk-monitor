@@ -34,9 +34,11 @@ def format_report(result: CheckResult) -> str:
             continue
         lines.append(severity.value.upper())
         for finding in items:
-            workstream = snapshot.workstream(finding.workstream_id)
             lines.append(f"- {finding.title}")
-            lines.append(f"  Workstream: {workstream.name} ({workstream.owner})")
+            # A snapshot-level finding (such as a stale snapshot) has no workstream.
+            workstream = next((item for item in snapshot.workstreams if item.id == finding.workstream_id), None)
+            if workstream is not None:
+                lines.append(f"  Workstream: {workstream.name} ({workstream.owner})")
             lines.append(f"  Why: {finding.explanation}")
             lines.append(f"  Next: {finding.next_step}")
         lines.append("")

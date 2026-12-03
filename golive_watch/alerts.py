@@ -22,12 +22,17 @@ from golive_watch.models import (
     Severity,
     Snapshot,
 )
+from golive_watch.rules import STALE_SNAPSHOT_RULE_ID
 from golive_watch.text import days_phrase, format_date
 
 MONITOR_RULE_ID = "monitor"
 MONITOR_ENTITY_ID = "daily-readiness-check"
 MONITOR_FINGERPRINT = f"{MONITOR_RULE_ID}:{MONITOR_ENTITY_ID}"
 MONITOR_ESCALATION_DAYS = 1
+
+# Findings the caller opens and clears itself. A rules sync that does not list
+# them must not mark them cleared.
+SELF_MANAGED_RULE_IDS = frozenset({MONITOR_RULE_ID, STALE_SNAPSHOT_RULE_ID})
 
 _PLUGIN_READY = False
 
@@ -220,7 +225,7 @@ def sync_alerts(
             sent.append(notice)
     if resolve_missing:
         for fingerprint, entry in list(ledger.entries.items()):
-            if entry.rule_id == MONITOR_RULE_ID or entry.resolved_on is not None:
+            if entry.rule_id in SELF_MANAGED_RULE_IDS or entry.resolved_on is not None:
                 continue
             if fingerprint in current:
                 continue

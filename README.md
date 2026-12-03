@@ -73,10 +73,15 @@ Exit codes:
 | Overdue dependency | A workstream that is not finished, whose dependency is past due and not finished | The waiting workstream is on the critical path |
 | Payer enrollment | Each payer row | A top payer is unapproved inside 14 days, or a top payer is denied. Between 21 and 14 days, a missing top-payer approval is high. |
 | High-severity defects | Open defects marked high | Open 7 days or longer. Younger than that, it is high, not a hold. Low and medium defects are listed and never alert. |
+| Stale snapshot | The snapshot's `as_of` date against today's date (UTC) | The snapshot is more than `snapshot_max_age_days` (default 3) older than today. Only `check`, `flow`, and `serve` apply this rule, because only they compare against the clock. |
 
 For a critical interface, "in progress" is not a pass. Inside the blocking window (`interface_blocking_within_days`, 14 in the demo) it holds the date the same way an untested one does, so a critical interface still in testing at T-1 is a hold, not a go.
 
-The numbers live under `policy` in the snapshot. Another program can change them without changing code. A workstream marked `complete` is treated as done by the training rule even if the percent lags. Set the percent to 100 when you close the workstream, because the score uses the percent.
+The numbers live under `policy` in the snapshot. Another program can change them without changing code. `snapshot_max_age_days` is the one optional policy value. Leave it out and the limit is 3 days. If you set it, it must be a whole number, 0 or more.
+
+Every other rule reads the snapshot's own `as_of` date. If nobody edits the file, a daily check would keep reusing the same day and stay quiet. The stale-snapshot rule catches that. It is a blocking finding, so the call is hold until the snapshot is updated. It goes through the normal alert path: one alert, one escalation after `escalation_after_days` counted in real days, and one cleared note once a fresh snapshot comes in. Exactly at the limit is still fresh. With the default, a snapshot dated Monday is fine through Thursday and stale on Friday.
+
+`scenario` replays each checkpoint as if today were that checkpoint's `as_of` date, so the replay never reports a stale snapshot. `check` and `flow` on the demo files compare against today's real date. The demo files are dated May and June 2026, so after that a `check` or `flow` on them reports the snapshot as stale and holds. That is the rule doing its job. A workstream marked `complete` is treated as done by the training rule even if the percent lags. Set the percent to 100 when you close the workstream, because the score uses the percent.
 
 ## The gate
 
@@ -175,7 +180,7 @@ flowchart LR
   watch --> apprise
 ```
 
-The check date is the `as_of` field inside the snapshot, not the wall clock. Replaying May and June stays stable. The heartbeat uses the clock of the machine that ran the check, which is what the watchdog compares.
+The check date is the `as_of` field inside the snapshot, not the wall clock. Replaying May and June stays stable. Two things use the clock of the machine that ran the check: the heartbeat, which is what the watchdog compares, and the stale-snapshot rule, which compares `as_of` to today's UTC date.
 
 ## Files
 
